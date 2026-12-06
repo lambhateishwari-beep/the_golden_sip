@@ -2,11 +2,10 @@ const DEFAULT = window.GS_MENU || { cats: [], items: [] }; // built-in menu; men
 const GSI = window.GS_IMG || {};
 const IMG = {a: GSI.hero, b: GSI.story, c: GSI.visit};
 (function(){ const li = document.querySelector("#logo image"); if (li && GSI.logo) li.setAttribute("href", GSI.logo); const fv = document.querySelector("link[rel=icon]"); if (fv && GSI.logo) fv.href = GSI.logo; })();
-const MIN_DELIVERY = 120;
 const telHref = () => state.phone.replace(/[^\d+]/g, "");
 const waNum = () => { const d = state.phone.replace(/\D/g, ""); return d.length === 10 ? "91" + d : d; };
 
-const state = { phone: "+91 7559492970", items: DEFAULT.items.slice(), cats: DEFAULT.cats.slice(), upi: "", live: true };
+const state = { phone: "+91 7559492970", items: DEFAULT.items.slice(), cats: DEFAULT.cats.slice(), upi: "", minDelivery: 120, live: true };
 const cart = {}; // key -> {id,size,qty}
 const ui = { q:"", cat:"All", diet:"all", cartOpen:false, order:"Dine-in", table:"", pay:"Pay at counter", name:"", phone:"", addr:"", note:"", own:{q:"", cat:"all", form:null} };
 let canEdit = true; // the owner dashboard is behind the login screen
@@ -45,7 +44,7 @@ function itemRow(it){
     return `<button class="add" data-b="${it.id}|${s}|1" aria-label="Add ${esc(it.name)} ${s? s+' inch':''}">+ ADD${s ? " " + s + "″" : ""}</button>`;
   }).join("");
   const price = it.p10 ? `<span class="pr">${rs(it.price)} / ${rs(it.p10)}</span>` : `<span class="pr">${rs(it.price)}</span>`;
-  return `<div class="it ${it.ok?"":"off"}"><span class="vd ${it.veg?"":"nv"}" title="${it.veg?"Veg":"Non-veg"}"></span><div class="tx"><div class="nm">${esc(it.name)}</div><div class="sb">${esc(it.note || (it.cat + ", better vibes"))}</div></div>${price}<div class="acts">${acts}</div></div>`;
+  return `<div class="it ${it.ok?"":"off"}"><span class="vd ${it.veg?"":"nv"}" title="${it.veg?"Veg":"Non-veg"}"></span><div class="tx"><div class="nm">${esc(it.name)}</div><div class="sb${it.note ? "" : " gen"}">${esc(it.note || (it.cat + ", better vibes"))}</div></div>${price}<div class="acts">${acts}</div></div>`;
 }
 function matches(it){
   const q = ui.q.trim().toLowerCase();
@@ -99,7 +98,7 @@ function renderHome(){
     <div class="eyebrow mono">${ic("spark")}<span>The Golden Sip · Loni Kalbhor</span></div>
     <h1>Made for golden <em>hours.</em></h1>
     <p>A café and restaurant near MIT College, Pune. Made for slow mornings, long lunches, and the kind of nights you wish went on forever.</p>
-    <div class="cta"><a class="btn gold" href="#menu">Explore the menu ${ic("arrow")}</a><a class="link" href="https://wa.me/${waNum()}?text=${encodeURIComponent("Hi The Golden Sip! I'd like to reserve a table.")}" target="_blank" rel="noopener">Book your table ${ic("arrow")}</a></div>
+    <div class="cta"><a class="btn gold" href="#menusearch">Explore the menu ${ic("arrow")}</a><a class="link" href="https://wa.me/${waNum()}?text=${encodeURIComponent("Hi The Golden Sip! I'd like to reserve a table.")}" target="_blank" rel="noopener">Book your table ${ic("arrow")}</a></div>
     <div class="live"><i></i>Serving comfort, coffee &amp; conversation, 10 AM to 4 AM</div>
     <figure class="figure"><img src="${IMG.a}" alt="Inside The Golden Sip café with ceiling fans, seating and a glowing arch sign"><div class="badge"><div>${ic("star")}Open<br>10 AM –<br>4 AM</div></div></figure>
   </div>
@@ -121,7 +120,7 @@ function renderHome(){
     <div class="fm">
       <div class="mono" id="count"></div>
       <h2 style="margin-top:14px">Everything we <em>serve.</em></h2>
-      <label class="search">${ic("search")}<input id="q" type="search" placeholder="Search the menu" autocomplete="off" aria-label="Search the menu"></label>
+      <label class="search" id="menusearch">${ic("search")}<input id="q" type="search" placeholder="Search the menu" autocomplete="off" aria-label="Search the menu"></label>
       <div class="chips" id="chips"></div><div class="chips" id="diet"></div>
       <div id="menulist"></div>
     </div>
@@ -279,7 +278,7 @@ async function saveNewPassword(){
 
 /* Owner */
 const DRAFT_KEY = "gs-menu-draft";
-function menuJson(){ return { cats: state.cats, items: state.items, upi: state.upi, phone: state.phone, updated: new Date().toISOString() }; }
+function menuJson(){ return { cats: state.cats, items: state.items, upi: state.upi, phone: state.phone, minDelivery: state.minDelivery, updated: new Date().toISOString() }; }
 let saveChain = Promise.resolve(), saveTimer = null, lastMsg = "";
 function persist(msg){
   lastMsg = msg || "Saved";
@@ -323,6 +322,8 @@ function renderOwner(){
     <div class="tools"><button class="btn gold" id="dlMenu">${ic("down")} Download menu.json</button><button class="btn" id="discardDraft">Discard unsaved edits</button></div></header></div>`}
   <div class="panel"><header><h2>Contact phone</h2><p>Shown on the website, used for the Call button and as the WhatsApp number that receives orders.</p>
     <div class="pricebox"><label><span>${ic("phone")}</span><input id="phone" type="tel" placeholder="+91 7559492970" value="${esc(state.phone)}" aria-label="Contact phone number" autocomplete="off"></label><button class="sq" id="savePhone" aria-label="Save phone number">${ic("save")}</button></div></header></div>
+  <div class="panel"><header><h2>Minimum order for delivery</h2><p>Delivery is offered only when the order total is at least this amount. Change it any time. Enter 0 to allow delivery on every order.</p>
+    <div class="pricebox"><label><span>₹</span><input id="minDel" type="number" inputmode="numeric" min="0" step="1" placeholder="120" value="${state.minDelivery}" aria-label="Minimum order amount for delivery"></label><button class="sq" id="saveMinDel" aria-label="Save minimum delivery amount">${ic("save")}</button></div></header></div>
   <div class="panel"><header><h2>Online payment</h2><p>Add your UPI ID so guests who choose Online see a payment QR with the exact amount.</p>
     <div class="pricebox"><label><span>@</span><input id="upi" placeholder="yourname@upi" value="${esc(state.upi)}" aria-label="UPI ID"></label><button class="sq" id="saveUpi" aria-label="Save UPI ID">${ic("save")}</button></div></header></div>
   </main>`;
@@ -341,7 +342,7 @@ function renderSheet(){
   const portal = $("#portal");
   if (!ui.cartOpen){ portal.innerHTML = ""; return; }
   const lines = cartLines(), total = cartTotal();
-  const deliv = total >= MIN_DELIVERY;
+  const deliv = total >= state.minDelivery;
   if (ui.order === "Delivery" && !deliv) ui.order = "Dine-in";
   const payOpts = ui.order === "Dine-in" ? ["Pay at counter"] : ["Online"];
   ui.pay = payOpts[0];
@@ -352,7 +353,7 @@ function renderSheet(){
   ${lines.length ? lines.map(l => `<div class="line"><div><div class="nm">${esc(l.it.name)}${l.size?` · ${l.size}″`:""}</div>${ui.order !== "Dine-in" ? `<div class="pr">${rs(priceOf(l.it,l.size))}</div>` : ""}</div><span class="step"><button data-b="${l.id}|${l.size}|-1" aria-label="Remove one">−</button><span>${l.qty}</span><button data-b="${l.id}|${l.size}|1" aria-label="Add one">+</button></span></div>`).join("") : `<div class="empty">Your order is empty. Add something from the menu.</div>`}
   <label class="l">Order type</label>
   <div class="seg">${[["Dine-in","store"],["Takeaway","walk"],["Delivery","bike"]].map(([t,i]) => `<button data-ot="${t}" aria-pressed="${ui.order===t}" ${t==="Delivery"&&!deliv?"disabled":""}>${ic(i)}${t}</button>`).join("")}</div>
-  <div class="hint">${deliv ? "Delivery is available for your order." : "Delivery is available for orders of " + rs(MIN_DELIVERY) + " or more."}</div>
+  <div class="hint">${deliv ? "Delivery is available for your order." : "Delivery is available for orders of " + rs(state.minDelivery) + " or more."}</div>
   ${ui.order !== "Delivery" ? `<label class="l" for="cname">Your name</label><input class="fld" id="cname" placeholder="Your name" value="${esc(ui.name)}" autocomplete="name">` : ""}
   ${ui.order === "Dine-in" ? `<label class="l" for="tbl">Table number</label><select class="fld" id="tbl"><option value="">Select your table</option>${[1,2,3,4,5,6,7].map(n => `<option value="${n}" ${String(ui.table)===String(n)?"selected":""}>Table ${n}</option>`).join("")}</select>` : ""}
   ${needAddr ? `<label class="l" for="cname">Customer name</label><input class="fld" id="cname" placeholder="Your full name" value="${esc(ui.name)}" autocomplete="name"><label class="l" for="cph">Phone number</label><input class="fld" id="cph" placeholder="Your contact number" value="${esc(ui.phone)}" inputmode="tel" autocomplete="tel"><label class="l" for="cad">Full delivery address</label><textarea class="fld" id="cad" placeholder="Building, street, landmark and PIN">${esc(ui.addr)}</textarea>` : ""}
@@ -442,6 +443,12 @@ document.addEventListener("click", async e => {
       if (d.length < 10 || d.length > 13 || !/^[+\d\s()-]+$/.test(v)){ toast("Enter a valid phone number, like +91 7559492970"); return; }
       if (!canEdit){ toast("Sign in as the owner to make changes"); return; }
       state.phone = v; persist("Phone number updated everywhere"); return;
+    }
+    if (t.closest("#saveMinDel")){
+      const raw = $("#minDel").value.trim(), n = Number(raw);
+      if (raw === "" || !Number.isFinite(n) || n < 0 || n > 100000){ toast("Enter an amount in rupees, like 120"); return; }
+      if (!canEdit){ toast("Sign in as the owner to make changes"); return; }
+      state.minDelivery = Math.round(n); persist("Delivery minimum set to " + rs(state.minDelivery)); return;
     }
     if (t.closest("#saveUpi")){ state.upi = $("#upi").value.trim(); persist("UPI ID saved"); return; }
     const row = t.closest(".row");
@@ -539,6 +546,7 @@ function applyMenu(d){
   state.items = d.items; if (Array.isArray(d.cats)) state.cats = d.cats;
   state.upi = d.upi || "";
   if (typeof d.phone === "string" && d.phone.trim()) state.phone = d.phone;
+  if (d.minDelivery !== undefined && d.minDelivery !== "" && Number.isFinite(Number(d.minDelivery)) && Number(d.minDelivery) >= 0) state.minDelivery = Math.round(Number(d.minDelivery));
 }
 /* the emailed reset link comes back here with #access_token=...&type=recovery */
 function handleAuthHash(){
