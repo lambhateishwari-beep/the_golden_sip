@@ -98,7 +98,7 @@ function renderHome(){
     <div class="eyebrow mono">${ic("spark")}<span>The Golden Sip · Loni Kalbhor</span></div>
     <h1>Made for golden <em>hours.</em></h1>
     <p>A café and restaurant near MIT College, Pune. Made for slow mornings, long lunches, and the kind of nights you wish went on forever.</p>
-    <div class="cta"><a class="btn gold" href="#menusearch">Explore the menu ${ic("arrow")}</a><a class="link" href="https://wa.me/${waNum()}?text=${encodeURIComponent("Hi The Golden Sip! I'd like to reserve a table.")}" target="_blank" rel="noopener">Book your table ${ic("arrow")}</a></div>
+    <div class="cta"><a class="btn gold" href="#menusearch" data-go="menusearch">Explore the menu ${ic("arrow")}</a><a class="link" href="https://wa.me/${waNum()}?text=${encodeURIComponent("Hi The Golden Sip! I'd like to reserve a table.")}" target="_blank" rel="noopener">Book your table ${ic("arrow")}</a></div>
     <div class="live"><i></i>Serving comfort, coffee &amp; conversation, 10 AM to 4 AM</div>
     <figure class="figure"><img src="${IMG.a}" alt="Inside The Golden Sip café with ceiling fans, seating and a glowing arch sign"><div class="badge"><div>${ic("star")}Open<br>10 AM –<br>4 AM</div></div></figure>
   </div>
@@ -163,7 +163,7 @@ function makeQR(canvas, text, withLogo){
     g.fillStyle = "#f7f1e6"; g.font = `700 ${s*.1}px sans-serif`; g.fillText("THE GOLDEN SIP", size/2, size/2 + s*.26);
   }
 }
-const menuUrl = () => location.href.split("#")[0] + "#menu";
+const menuUrl = () => location.href.split("#")[0];
 function renderInsta(){
   $("#app").innerHTML = header("instagram") + `<main class="wrap" style="max-width:680px;padding-bottom:80px">
   <a class="back" href="#">${ic("back")} Back to the café</a>
@@ -397,6 +397,8 @@ function toast(msg){
 /* ---------- events ---------- */
 document.addEventListener("click", async e => {
   const t = e.target;
+  const go = t.closest("[data-go]");
+  if (go){ const el = document.getElementById(go.dataset.go); if (el){ e.preventDefault(); el.scrollIntoView({behavior:"smooth"}); history.replaceState(null, "", location.pathname + location.search); return; } }
   if (t.closest("#forgotLink")){ loginUi.mode = "forgot"; loginUi.err = ""; loginUi.msg = ""; renderLogin(); return; }
   if (t.closest("#backSignin")){ loginUi.mode = "signin"; loginUi.err = ""; loginUi.msg = ""; renderLogin(); return; }
   if (t.closest("#sendReset")){ startReset(); return; }
@@ -568,7 +570,9 @@ async function refreshMenu(){
   } catch(_){}
 }
 (async () => {
-  handleAuthHash();
+  /* opening the site from any link or QR code always starts on the main page, even if the link ends in #owner, #menu, etc.
+     (the only exception is the password-reset link from the owner's email) */
+  if (!handleAuthHash() && location.hash) history.replaceState(null, "", location.pathname + location.search);
   try { const r = await fetch("menu.json", {cache:"no-cache"}); applyMenu(await r.json()); } catch(_){}
   if (SB){
     try { const d = await loadRemoteMenu(); if (d){ applyMenu(d); state.live = true; } else state.live = false; } catch(_){ state.live = false; }
